@@ -2,7 +2,7 @@ import { SupabaseClient } from '@supabase/supabase-js';
 import { EventStore } from '@fleet/event-store';
 import { createEvent, eventBus } from '@fleet/domain';
 import { randomUUID } from 'crypto';
-import { AVLRecord, IO_IGNITION, IO_TOTAL_ODOMETER, IO_FUEL_LEVEL, IO_DTC_CODE } from '../parsers/teltonika.js';
+import { AVLRecord, IO } from '../parsers/teltonika.js';
 
 interface DeviceState {
   vehicleId: string;
@@ -77,7 +77,7 @@ export async function handleAVLRecord(
     .eq('id', vehicleId);
 
   // Ignition state change
-  const ignition = record.ioElements.get(IO_IGNITION);
+  const ignition = record.ioElements.get(IO.IGNITION);
   const newIgnitionOn = ignition === 1;
 
   if (newIgnitionOn !== state.ignitionOn) {
@@ -94,7 +94,7 @@ export async function handleAVLRecord(
   }
 
   // Check for DTC fault codes
-  const dtcCode = record.ioElements.get(IO_DTC_CODE);
+  const dtcCode = record.ioElements.get(IO.FAULT_CODE_1);
   if (dtcCode && dtcCode !== 0) {
     await handleEngineFault(String(dtcCode), vehicleId, tenantId, odometerKm, eventStore);
   }
@@ -279,7 +279,7 @@ async function handleEngineFault(
 }
 
 function getOdometer(record: AVLRecord): number {
-  const raw = record.ioElements.get(IO_TOTAL_ODOMETER);
+  const raw = record.ioElements.get(IO.TOTAL_ODOMETER);
   if (raw === undefined) return 0;
   // Convert meters to km
   return Number(raw) / 1000;
